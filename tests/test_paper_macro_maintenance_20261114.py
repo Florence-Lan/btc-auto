@@ -18,7 +18,7 @@ def stamp(value):
 
 
 def test_current_company_review_keeps_mu_removed_and_original_event_provenance():
-    path = 'config/stock_event_calendar_20261020.json'
+    path = 'config/stock_event_calendar_before_20261120.json'
     current = json.loads((ROOT/path).read_text(encoding='utf-8'))
     record = current['verification_history'][-1]
     previous = json.loads((ROOT/record['previous_calendar_archive']).read_text(encoding='utf-8'))

@@ -3,11 +3,11 @@
   "calendar_id": "stock_official_earnings_20261020_v1",
   "first_seen_at_ms": 1792427764000,
   "available_at_ms": 1792427764000,
-  "verified_at_ms": 1794664222861,
-  "valid_until_ms": 1794844800000,
+  "verified_at_ms": 1795180397779,
+  "valid_until_ms": 1795449600000,
   "coverage_start_ms": 1792427764000,
-  "coverage_end_ms": 1794844800000,
-  "review_due_reason": "Active SNDK/SK earnings review expires November 17 00:00 Asia/Shanghai, before the listed SNDK shareholder meeting. Review new notices before expiry. MU source remains removed and needs no timed waiver.",
+  "coverage_end_ms": 1795449600000,
+  "review_due_reason": "SNDK/SK limited earnings-list review expires November 24 00:00 Asia/Shanghai; recheck notices. MU source remains removed.",
   "verification_scope": "Finite operational review of currently announced earnings only. Recheck new notices before expiry; no completeness guarantee. Known anchors and event availability are unchanged. No signal backfill.",
   "symbol_reviews": {
     "MUUSDT": {
@@ -24,7 +24,7 @@
     },
     "SNDKUSDT": {
       "status": "official_event_verified",
-      "verified_at_ms": 1794664222861,
+      "verified_at_ms": 1795180397779,
       "source_urls": [
         "https://investor.sandisk.com/node/8381/pdf",
         "https://investor.sandisk.com/news-events/events",
@@ -32,8 +32,8 @@
       ],
       "note": "Current populated official list reviewed; original earnings anchor retained. Finite horizon, not complete future announcement coverage.",
       "last_review_attempt": {
-        "attempted_at_ms": 1794664222861,
-        "available_at_ms": 1794664222861,
+        "attempted_at_ms": 1795180397779,
+        "available_at_ms": 1795180397779,
         "verification_success": true,
         "status": "official_populated_list_reviewed",
         "source_urls": [
@@ -43,7 +43,7 @@
     },
     "SKHYNIXUSDT": {
       "status": "official_event_verified",
-      "verified_at_ms": 1794664222861,
+      "verified_at_ms": 1795180397779,
       "source_urls": [
         "https://www.sec.gov/Archives/edgar/data/2120882/000119312526420934/d413172d6k.htm",
         "https://news.skhynix.com/en/q3-2026-earnings-conference-call-invitation/",
@@ -51,8 +51,8 @@
       ],
       "note": "Current populated official list reviewed; original earnings anchor retained. Finite horizon, not complete future announcement coverage.",
       "last_review_attempt": {
-        "attempted_at_ms": 1794664222861,
-        "available_at_ms": 1794664222861,
+        "attempted_at_ms": 1795180397779,
+        "available_at_ms": 1795180397779,
         "verification_success": true,
         "status": "official_populated_list_reviewed",
         "source_urls": [
@@ -305,6 +305,38 @@
         }
       ],
       "scope": "Earnings-call review only. No coverage inferred for all world or company events. MU unavailable source not queried or restored. No historical signal backfill."
+    },
+    {
+      "review_id": "official_company_calendar_partial_20261120",
+      "first_seen_at_ms": 1795180397779,
+      "available_at_ms": 1795180397779,
+      "verified_at_ms": 1795180397779,
+      "verification_method": "official_public_web_reader_populated_lists_for_sndk_skhynix",
+      "raw_http_payload_or_hash_claimed": false,
+      "previous_calendar_archive": "config/stock_event_calendar_before_20261120.json",
+      "verified_symbols": [
+        "SNDKUSDT",
+        "SKHYNIXUSDT"
+      ],
+      "sources": [
+        {
+          "symbols": [
+            "SNDKUSDT"
+          ],
+          "url": "https://investor.sandisk.com/news-events/events",
+          "finding": "October 29 earnings in past section; November 17 shareholder meeting and November 18 conference in past section; next listed conference December 2. Conferences are not earnings calls."
+        },
+        {
+          "symbols": [
+            "SKHYNIXUSDT"
+          ],
+          "url": "https://news.skhynix.com/en/category/ir/",
+          "finding": "Populated official IR list shows October 28 Q3 results/call and October 21 invitation; no later earnings notice on reviewed list."
+        }
+      ],
+      "coverage_end_ms": 1795449600000,
+      "no_actual_release_or_call_end_imputed": true,
+      "earlier_gaps_backfilled": false
     }
   ]
 }
