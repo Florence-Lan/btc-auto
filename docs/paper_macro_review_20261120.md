@@ -28,6 +28,28 @@ SNDK现金股存在公司行动：[官方SEC披露](https://www.sec.gov/Archives
 
 来源：[纳综](https://finance.yahoo.com/quote/%5EIXIC/history/)、[SOX](https://finance.yahoo.com/quote/%5ESOX/history/)、[MU](https://finance.yahoo.com/quote/MU/history/)、[SNDK](https://finance.yahoo.com/quote/SNDK/history/)、[美债名义](https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_yield_curve&field_tdr_date_value=202611)、[实际利率](https://home.treasury.gov/resource-center/data-chart-center/interest-rates/TextView?type=daily_treasury_real_yield_curve&field_tdr_date_value=202611)、[日债CSV](https://www.mof.go.jp/english/policy/jgbs/reference/interest_rate/jgbcme.csv)、[USDJPY](https://finance.yahoo.com/quote/JPY=X/history/)、[USDKRW](https://finance.yahoo.com/quote/KRW=X/history/)、[DXY](https://finance.yahoo.com/quote/DX-Y.NYB/history/)、[BTC](https://finance.yahoo.com/quote/BTC-USD/history/)。
 
+## 流动性的独立影响
+
+补充结论：流动性必须分成资金供给和执行容量两层。本轮已经确认历史机会中存在执行容量限制；最新美元资金资料则没有显示准备金正在全面收缩。两者不能用同一个“流动性分数”替代。
+
+[美联储11月19日H.4.1](https://www.federalreserve.gov/releases/H41/Current/)显示，截至11月18日的一周，银行准备金日均2.979656万亿美元，较前周增加190.53亿美元；TGA日均9166.13亿美元，增加22.43亿美元。准备金增加与TGA增加可以同时发生，须考虑其他资产负债项目，不能只凭TGA方向推断总资金面。逆回购总额主要属于外国官方账户，不能全部当成美国货币基金ON RRP缓冲。
+
+[纽约联储SOFR](https://markets.newyorkfed.org/api/rates/secured/sofr/last/5.json)在11月13—19日为3.90%—3.93%，19日3.91%，其回购交易量3.161万亿美元；同日EFFR尚未出现在本轮返回的五条记录中。[同日可匹配的18日EFFR](https://markets.newyorkfed.org/api/rates/unsecured/effr/last/5.json)为3.88%，对18日SOFR 3.90%的差为2bp。该短窗口没有明显融资利率跳升，但不能由此证明股票永续盘口充裕。周均统计不与周三余额混算；回购交易量也不等同于可投入风险资产的新增资金。
+
+| 留存预算 | 目标所需数量 | 上一完整5分钟成交量×10%的容量 | 所需/容量 | 对执行的含义 |
+| --- | ---: | ---: | ---: | --- |
+| MU | 1.25 | 0.56 | 2.23倍 | 该次净100目标所需数量超出参与率容量 |
+| SNDK | 1.67 | 0.07 | 23.86倍 | 明显不兼容，延长信号有效期不能使该次容量增加 |
+| SK | 0.882 | 0.333 | 2.65倍 | 同时有风险容量0.649及盈亏比不足，不能全归因于流动性 |
+
+上表分别对应原预算核验时间11月20日18:29、11月12日04:24、11月5日17:13左右（北京时间，精确毫秒存于审计JSON），并非同一时刻，更不是本次补查时的即时盘口。当前MU等待回踩、SNDK/SK确认丢失，旧预算仍会留存。按独立机会统计的“流动性或最小数量不足”是联合状态，不能进一步断言每次都是盘口不足。
+
+现行股票执行已将流动性作为硬约束：新仓价差上限10bp；数量不超过上一完整5分钟成交量的10%；IOC模型在最优价外50bp范围内最多取每档可见量的10%，以实际可成交前缀计算均价并另计不利滑点；开仓后还需通过完整反向退出深度与压力风险预算检查。BTC执行预算同样受完整5分钟成交量10%的容量约束。盘口快照不能保证下一时刻仍可退出，止损也不保证跳空损失上限。
+
+因此保留这些执行约束，不通过提高参与率、放宽价差或强行分批来凑足净100目标。美元准备金、TGA、SOFR本轮作为独立研究背景，尚未接入生产方向权重；没有足够的首见历史及执行样本时，直接调权重会把开发期观察误当验证。稳定币供给、交易所净流入和跨币种融资压力也尚无本轮可核验的同步数据，不用美联储准备金替代它们。若以后引入宏观流动性因子，需按实际发布/首次获取时间前瞻验证；本次新资料不回填旧信号。
+
+本机补充证据在`data/research/paper_macro_review_20261120/liquidity/`：三项官方响应均HTTP200，保存接收时间、原文及SHA256；`execution_audit.json`保存状态时间、旧预算时钟、数量和容量。本次仅补充研究与复盘，运行策略、账户与服务保持原状，无需为文档更新再次停机。
+
 ## 维护和验证
 
 重新核对[Sandisk官方列表](https://investor.sandisk.com/news-events/events)与[SK官方IR列表](https://news.skhynix.com/en/category/ir/)，仅对当前已公告财报列表续审至北京时间11月24日00:00。SNDK列出的11月17日股东会、18日会议已在过去部分，下一个列出的会议为12月2日；会议不冒充财报电话会。SK列表仍显示10月28日Q3电话会/业绩和21日邀请。本次不声称完整公司行动风险覆盖，也没有推断实际公布分钟或电话会结束时间。
