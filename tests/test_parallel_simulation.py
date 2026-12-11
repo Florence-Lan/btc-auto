@@ -26,6 +26,15 @@ def test_never_fabricate_liquidity_beyond_visible_band():
     assert runner.book_fill(book, 1, 0.01)['qty'] == 0
 
 
+@pytest.mark.parametrize('side,levels,second_price', [(1, 'asks', '100.5'), (-1, 'bids', '99.5')])
+def test_split_levels_preserve_exact_lot_without_rounding_up(side, levels, second_price):
+    book = {'T':123, levels:[['100', '2.66'], [second_price, '300']]}
+    assert runner.book_fill(book, side*23.01, .01)['qty'] == 23.01
+    book[levels][1][1] = '227.4399999999'
+    fill = runner.book_fill(book, side*23.01, .01)
+    assert fill['qty'] == 23.0 and fill['partial']
+
+
 def test_stale_or_future_observation_blocks():
     for timestamp in (1, 100_001):
         with pytest.raises(ValueError):

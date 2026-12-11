@@ -5,7 +5,7 @@
   "provider": "codex",
   "model": "gpt-6.1-sol",
   "reasoning_effort": "medium",
-  "codex_bin": "C:\\Users\\10230\\.vscode\\extensions\\openai.chatgpt-26.1117.31558-win32-x64\\bin\\windows-x86_64\\codex.exe",
-  "codex_sha256": "0fc911eec975caaf723866face254a7cf1f789786859b2c6c4bacaa7b57a69a0",
-  "cli_version": "codex-cli 0.171.0-alpha.13"
+  "codex_bin": "D:\\VScodeProjects\\btc-auto\\data\\paper_services\\codex_cli\\3b0b6d91b32a43b6e708a200445a7dff190b0116009ca29c3bca3623a1bbb69e\\codex.exe",
+  "codex_sha256": "3b0b6d91b32a43b6e708a200445a7dff190b0116009ca29c3bca3623a1bbb69e",
+  "cli_version": "codex-cli 0.171.0-alpha.13.2"
 }

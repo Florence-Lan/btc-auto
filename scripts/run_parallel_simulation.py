@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from decimal import Decimal, ROUND_DOWN
+from decimal import Decimal, InvalidOperation, ROUND_DOWN
 from process_lock import exclusive_process_lock
 import hashlib
 import json
@@ -139,36 +139,40 @@ def stock_signal_observation(diagnostics, raw_signal, research_rejection):
 def book_fill(book, signed_qty, step, slip=0.0002, participation=0.1):
     """IOC paper fill using <=10% of each visible level within a 50bps band."""
     levels = book['asks' if signed_qty > 0 else 'bids']
-    parsed = [(float(p), float(q)) for p, q in levels]
-    if not parsed or any(not math.isfinite(p) or not math.isfinite(q) or p <= 0 or q < 0 for p, q in parsed):
+    try:
+        parsed = [(Decimal(str(p)), Decimal(str(q))) for p, q in levels]
+    except InvalidOperation as exc:
+        raise ValueError('Invalid book levels') from exc
+    if not parsed or any(not p.is_finite() or not q.is_finite() or p <= 0 or q < 0 for p, q in parsed):
         raise ValueError('Invalid book levels')
     best = parsed[0][0]
-    remaining = abs(signed_qty)
-    qty = 0.0
+    band = best * Decimal('0.005')
+    share = Decimal(str(participation))
+    requested = Decimal(str(abs(signed_qty)))
+    unit = Decimal(str(step))
+    capacity = Decimal(0)
     for price, available in parsed:
-        if abs(price / best - 1) > 0.005:
+        if abs(price - best) > band:
             break
-        take = min(remaining, available * participation)
-        qty += take
-        remaining -= take
-        if remaining <= 1e-12:
+        capacity += available * share
+        if capacity >= requested:
             break
-    rounded = floor_qty(qty, step)
+    rounded = (min(requested, capacity) / unit).to_integral_value(rounding=ROUND_DOWN) * unit
     if rounded <= 0:
         return {'qty': 0.0, 'price': None, 'requested_qty': abs(signed_qty), 'partial': True}
     # Quantity rounding cancels the tail of the IOC, including its deeper prices.
     # Compute VWAP from the executable prefix actually booked to the account.
-    remaining, notional = rounded, 0.0
+    remaining, notional = rounded, Decimal(0)
     for price, available in parsed:
-        if abs(price / best - 1) > 0.005:
+        if abs(price - best) > band:
             break
-        take = min(remaining, available * participation)
+        take = min(remaining, available * share)
         notional += take * price
         remaining -= take
-        if remaining <= 1e-12:
+        if not remaining:
             break
-    return {'qty': rounded, 'price': notional / rounded * (1 + (1 if signed_qty > 0 else -1) * slip),
-            'requested_qty': abs(signed_qty), 'partial': rounded < abs(signed_qty) - step / 2,
+    return {'qty': float(rounded), 'price': float(notional / rounded) * (1 + (1 if signed_qty > 0 else -1) * slip),
+            'requested_qty': abs(signed_qty), 'partial': rounded < requested - unit / 2,
             'model': 'visible_depth_10pct_ioc_plus_adverse_slippage',
             'book_time_ms': int(book.get('T') or book.get('E')),
             'last_update_id': book.get('lastUpdateId')}
@@ -458,6 +462,9 @@ class StockAccount:
     def prepare_pending_entry(self, state, pending, data, errors, timestamp):
         return pending
 
+    def strategy_signal_bars(self, closed):
+        return closed
+
     def initial_entry_stop(self, state, signal, entry):
         return signals.initial_stop(entry, signal.direction, signal.atr, self.config)
 
@@ -652,7 +659,7 @@ class StockAccount:
                                 candle.open, candle.high, candle.low, candle.close)) or not math.isfinite(candle.volume):
                             raise ValueError('Invalid completed candle')
                     if key == 'signal':
-                        self.signal_bars = closed
+                        self.signal_bars = self.strategy_signal_bars(closed)
                     else:
                         self.five = closed
                 if key in data and not errors.get(key) and not data.get(key):
@@ -1130,6 +1137,16 @@ def synchronize_stock_rules(plan, root, manifest):
         cfg = configs[account_id]
         if state['rule'] == cfg:
             continue
+        mu_lock_only = plan.get('stock_rule_revision_scope') == 'mu_profit_lock_only'
+        if mu_lock_only:
+            if (account_id != 'mu' or state.get('symbol') != 'MUUSDT'
+                    or state.get('places_orders') is not False or state.get('mode') != 'simulation'
+                    or state.get('position') or state.get('position_qty', 0) != 0
+                    or state['rule'].get('trail_activation_underlying_return') != .08
+                    or cfg != {**state['rule'], 'trail_activation_underlying_return': .04}
+                    or type(state.get('pullback_entry_active_after_ms')) is not int
+                    or activated <= state['pullback_entry_active_after_ms']):
+                raise ValueError('MU profit-lock revision requires a flat paper account and only the 8% to 4% change')
         exit_only = plan.get('stock_rule_revision_scope') == 'profit_exits_only'
         timing_only = plan.get('stock_rule_revision_scope') == 'entry_timing_only'
         event_only = plan.get('stock_rule_revision_scope') == 'stock_event_risk_only'
@@ -1203,6 +1220,8 @@ def synchronize_stock_rules(plan, root, manifest):
             'reason': plan.get('stock_rule_revision_reason', 'User authorized independent per-account strategies and shorter stock signal cycles; closed-bar signals with 30s entry retries.')}
         if short_only:
             revision['scope'] = 'short_confirmation_only'
+        if mu_lock_only:
+            revision['scope'] = 'mu_profit_lock_only'
         if execution_only:
             revision['scope'] = 'execution_guard_only'
         if pullback_only:
@@ -1255,7 +1274,7 @@ def synchronize_stock_rules(plan, root, manifest):
             state.update(signal_active_after_ms=activated, pending_signal=None,
                 last_signal_result='entry_timing_revision_wait',
                 signal_status='holding' if state.get('position') else 'waiting_for_new_closed_bar')
-        elif not exit_only:
+        elif not (exit_only or mu_lock_only):
             state.update(signal_active_after_ms=activated, last_signal_time_ms=None,
                 last_signal_result=None, pending_signal=None, signal_status='waiting_for_first_forward_candle')
         write_json(path, state)

@@ -40,6 +40,20 @@ def declared_main_baseline_matches(state, expected):
         return False
     if _same_value(current, expected):
         return True
+    history = state.get('rule_history')
+    if isinstance(history, list) and history and isinstance(history[-1], Mapping):
+        last = history[-1]
+        if last.get('scope') == 'mu_profit_lock_only':
+            previous = last.get('previous_rule')
+            epoch = state.get('pullback_entry_active_after_ms')
+            if (state.get('symbol') != 'MUUSDT' or not isinstance(previous, Mapping)
+                    or type(epoch) is not int or type(last.get('activated_at_ms')) is not int
+                    or last['activated_at_ms'] <= epoch
+                    or previous.get('trail_activation_underlying_return') != .08
+                    or not _same_value(current, {**previous, 'trail_activation_underlying_return': .04})
+                    or not _same_value(last.get('new_rule'), current)):
+                return False
+            return declared_main_baseline_matches({**state, 'rule': previous, 'rule_history': history[:-1]}, expected)
     pullback_key = 'main_trend_pullback_entry_policy'
     if pullback_key in current:
         try:

@@ -3,11 +3,11 @@
   "calendar_id": "stock_official_earnings_20261020_v1",
   "first_seen_at_ms": 1792427764000,
   "available_at_ms": 1792427764000,
-  "verified_at_ms": 1795180397779,
-  "valid_until_ms": 1795449600000,
+  "verified_at_ms": 1796399617022,
+  "valid_until_ms": 1796745600000,
   "coverage_start_ms": 1792427764000,
-  "coverage_end_ms": 1795449600000,
-  "review_due_reason": "SNDK/SK limited earnings-list review expires November 24 00:00 Asia/Shanghai; recheck notices. MU source remains removed.",
+  "coverage_end_ms": 1796745600000,
+  "review_due_reason": "Recheck both official earnings lists by December 9 00:00 Asia/Shanghai, ahead of the December 10 Sandisk conference.",
   "verification_scope": "Finite operational review of currently announced earnings only. Recheck new notices before expiry; no completeness guarantee. Known anchors and event availability are unchanged. No signal backfill.",
   "symbol_reviews": {
     "MUUSDT": {
@@ -24,16 +24,16 @@
     },
     "SNDKUSDT": {
       "status": "official_event_verified",
-      "verified_at_ms": 1795180397779,
+      "verified_at_ms": 1796399617022,
       "source_urls": [
         "https://investor.sandisk.com/node/8381/pdf",
         "https://investor.sandisk.com/news-events/events",
         "https://www.sandisk.com/company/newsroom/press-releases/2026/2026-10-29-sandisk-reports-fiscal-first-quarter-2027-financial-results"
       ],
-      "note": "Current populated official list reviewed; original earnings anchor retained. Finite horizon, not complete future announcement coverage.",
+      "note": "December 2 conference is past, December 9 participation is cancelled, and December 10 is a technology conference. October 29 remains the latest listed earnings call.",
       "last_review_attempt": {
-        "attempted_at_ms": 1795180397779,
-        "available_at_ms": 1795180397779,
+        "attempted_at_ms": 1796399617022,
+        "available_at_ms": 1796399617022,
         "verification_success": true,
         "status": "official_populated_list_reviewed",
         "source_urls": [
@@ -43,16 +43,16 @@
     },
     "SKHYNIXUSDT": {
       "status": "official_event_verified",
-      "verified_at_ms": 1795180397779,
+      "verified_at_ms": 1796399617022,
       "source_urls": [
         "https://www.sec.gov/Archives/edgar/data/2120882/000119312526420934/d413172d6k.htm",
         "https://news.skhynix.com/en/q3-2026-earnings-conference-call-invitation/",
         "https://news.skhynix.com/en/category/ir/"
       ],
-      "note": "Current populated official list reviewed; original earnings anchor retained. Finite horizon, not complete future announcement coverage.",
+      "note": "October 28 Q3 results and call access remain the latest earnings entries on the reviewed IR list.",
       "last_review_attempt": {
-        "attempted_at_ms": 1795180397779,
-        "available_at_ms": 1795180397779,
+        "attempted_at_ms": 1796399617022,
+        "available_at_ms": 1796399617022,
         "verification_success": true,
         "status": "official_populated_list_reviewed",
         "source_urls": [
@@ -336,6 +336,103 @@
       ],
       "coverage_end_ms": 1795449600000,
       "no_actual_release_or_call_end_imputed": true,
+      "earlier_gaps_backfilled": false
+    },
+    {
+      "review_id": "official_company_calendar_partial_20261124",
+      "first_seen_at_ms": 1795531148498,
+      "available_at_ms": 1795531148498,
+      "verified_at_ms": 1795531148498,
+      "verification_method": "official_public_web_reader_populated_lists_for_sndk_skhynix",
+      "raw_http_payload_or_hash_claimed": false,
+      "previous_calendar_archive": "config/stock_event_calendar_before_20261124.json",
+      "previous_calendar_sha256": "dbb8223a4bd93fd13188631fe12e8f513008626192a589d45e644a76b6d45dc3",
+      "verified_symbols": [
+        "SNDKUSDT",
+        "SKHYNIXUSDT"
+      ],
+      "sources": [
+        {
+          "symbols": [
+            "SNDKUSDT"
+          ],
+          "url": "https://investor.sandisk.com/news-events/events",
+          "finding": "October 29 FY2027 Q1 earnings is in the past list. December 2, 9 and 10 events are investor conferences. No new earnings call in the current official list."
+        },
+        {
+          "symbols": [
+            "SKHYNIXUSDT"
+          ],
+          "url": "https://news.skhynix.com/en/category/ir/",
+          "finding": "October 28 Q3 results and call access, and October 21 invitation, remain the newest earnings entries in the reviewed official IR list."
+        }
+      ],
+      "coverage_end_ms": 1795795200000,
+      "no_actual_release_or_call_end_imputed": true,
+      "earlier_gaps_backfilled": false
+    },
+    {
+      "review_id": "official_company_calendar_partial_20261130",
+      "first_seen_at_ms": 1795999581707,
+      "available_at_ms": 1795999581707,
+      "verified_at_ms": 1795999581707,
+      "verification_method": "official_public_web_reader_populated_lists_for_sndk_skhynix",
+      "raw_http_payload_or_hash_claimed": false,
+      "previous_calendar_archive": "config/stock_event_calendar_before_20261130.json",
+      "previous_calendar_sha256": "c05b6d81089dfd8403b779dc226099b0521519bcef3c156d6264dbd14249a746",
+      "verified_symbols": [
+        "SNDKUSDT",
+        "SKHYNIXUSDT"
+      ],
+      "sources": [
+        {
+          "symbols": [
+            "SNDKUSDT"
+          ],
+          "url": "https://investor.sandisk.com/news-events/events",
+          "finding": "December 2, 9 and 10 entries are investor conferences. The latest listed earnings call was October 29."
+        },
+        {
+          "symbols": [
+            "SKHYNIXUSDT"
+          ],
+          "url": "https://news.skhynix.com/en/category/ir/",
+          "finding": "The reviewed IR list shows October 28 Q3 results and call access and the October 21 invitation. No subsequent earnings notice appears in the list."
+        }
+      ],
+      "coverage_end_ms": 1796227200000,
+      "earlier_gaps_backfilled": false
+    },
+    {
+      "review_id": "official_company_calendar_partial_20261204",
+      "first_seen_at_ms": 1796399617022,
+      "available_at_ms": 1796399617022,
+      "verified_at_ms": 1796399617022,
+      "coverage_end_ms": 1796745600000,
+      "previous_calendar_archive": "config/stock_event_calendar_before_20261204.json",
+      "previous_calendar_sha256": "97dc8d3527c59d5b39c043977f5c8afdc58a0512b90a572521ef5f195742c652",
+      "verified_symbols": [
+        "SNDKUSDT",
+        "SKHYNIXUSDT"
+      ],
+      "verification_method": "official_public_web_reader_populated_lists_for_sndk_skhynix",
+      "sources": [
+        {
+          "symbols": [
+            "SNDKUSDT"
+          ],
+          "url": "https://investor.sandisk.com/news-events/events",
+          "finding": "December 2 conference is past, December 9 participation is cancelled, and December 10 is a technology conference. October 29 remains the latest listed earnings call."
+        },
+        {
+          "symbols": [
+            "SKHYNIXUSDT"
+          ],
+          "url": "https://news.skhynix.com/en/category/ir/",
+          "finding": "October 28 Q3 results and call access remain the latest earnings entries on the reviewed IR list."
+        }
+      ],
+      "raw_http_payload_or_hash_claimed": false,
       "earlier_gaps_backfilled": false
     }
   ]

@@ -80,6 +80,32 @@ def test_long_signal_is_identical_under_private_adapter():
     assert actual==expected and new==detail
 
 
+def test_sndk_main_step_normalizes_only_closed_strategy_history(tmp_path, monkeypatch):
+    account, clock, _ = main_worker(tmp_path, monkeypatch)
+    account.symbol = 'SNDKUSDT'
+    start = runtime.SNDK_SPLIT_HOUR_MS
+    clock['now'] = start + HOUR
+    clock['price'] = 91.68
+    before = [start-HOUR, 741.13, 744.0, 736.0, 741.13, 2, start-1, 1482.26, 4, 1]
+    after = [start, 92.83, 92.87, 89.02, 91.68, 187.77, start+HOUR-1]
+    unfinished = [start+HOUR, 755, 755, 755, 755, 1, start+2*HOUR-1]
+    rows = [before, after, unfinished]
+    account.step([
+        ('clock', {'serverTime': clock['now']}, None),
+        ('mark', {'time': clock['now'], 'markPrice': '91.68', 'indexPrice': '91.68',
+                  'lastFundingRate': '0', 'nextFundingTime': clock['now']+HOUR}, None),
+        ('signal', rows, None),
+    ])
+    adjusted, observed = account.signal_bars
+    assert adjusted == [start-HOUR, 741.13/8, 93, 92, 741.13/8, 16, start-1, 1482.26, 4, 8]
+    assert observed == after
+    assert rows[0][4:6] == [741.13, 2]
+    assert runtime._sndk_split_adjusted_hours(account.signal_bars) == account.signal_bars
+    assert runtime._sndk_split_adjusted_hours([before]) == [before]
+    with pytest.raises(ValueError, match='sndk_split_transition_units_unverified'):
+        runtime._sndk_split_adjusted_hours([before, [start, 741.13, *after[2:]]])
+
+
 def test_shared_clock_preload_skips_only_time_and_never_restamps_receipt(tmp_path,monkeypatch):
     account,clock,_=main_worker(tmp_path,monkeypatch)
     monkeypatch.setattr(runtime.time,'monotonic',lambda:100.)

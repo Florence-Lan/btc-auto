@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>K 线方向判断 · BTC Auto</title>
+  <style>
+    :root { color-scheme: light; --ink: #172d2a; --muted: #465e59; --line: #c5d2cb; --btc: #874716; --stock: #15665c; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #eef2ed; color: var(--ink); font: 16px/1.6 "DM Sans","Microsoft YaHei",sans-serif; }
+    main { width: min(100% - 32px, 1040px); margin: 32px auto; }
+    header { padding: clamp(24px, 4vw, 44px); border-radius: 18px 18px 0 0; background: #153a35; color: #fff; }
+    .meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 20px; color: #b8d7c9; font: 13px/1.6 "IBM Plex Mono",Consolas,monospace; }
+    h1 { margin: 19px 0 8px; font-size: clamp(32px, 5vw, 52px); letter-spacing: -.045em; line-height: 1.18; }
+    header p { margin: 0; color: #dfebe4; }
+    article { padding: clamp(16px, 3.5vw, 36px); background: #fcfdf9; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 18px 18px; }
+    h2,h3,p { margin: 0; }
+    h2 { font-size: 20px; }
+    h3 { font-size: 16px; }
+    a { color: #185f55; text-underline-offset: 3px; overflow-wrap: anywhere; }
+    a:focus-visible { outline: 2px solid var(--stock); outline-offset: 3px; }
+    code,.source { font: 13px/1.55 "IBM Plex Mono",Consolas,monospace; overflow-wrap: anywhere; }
+    .supervisor { border-left: 4px solid #456d5c; background: #eaf0e8; padding: 14px 20px; }
+    .supervisor p,.stage p,.output p { color: var(--muted); font-size: 14px; }
+    .lanes,.outputs { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .lanes { margin-top: 0; }
+    .stage ul { padding-left: 20px; margin: 8px 0; font-size: 14px; color: var(--muted); }
+    .stage li + li, .supervisor p + p { margin-top: 6px; }
+    .lane { --accent: var(--btc); --tint: #faf2e6; min-width: 0; }
+    .lane.stock { --accent: var(--stock); --tint: #eaf4ee; }
+    .lane h2 { padding-bottom: 8px; border-bottom: 2px solid var(--accent); color: var(--accent); }
+    .stage { margin-top: 9px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: white; }
+    .stage.execution { background: var(--tint); border-color: transparent; }
+    .stage p,.output p { margin-top: 4px; }
+    .arrow { display: block; margin: 4px 0 -5px 16px; color: var(--accent); font-size: 13px; }
+    .arrow b { padding-right: 6px; font-size: 17px; }
+    .join { height: 19px; margin: 0 25%; border: solid #82978a; border-width: 0 1px 1px; }
+    .down { text-align: center; color: #456d5c; line-height: 20px; }
+    .outputs { align-items: center; grid-template-columns: 1.3fr auto 1fr; gap: 12px; padding: 18px; background: #eaf0e8; border-radius: 9px; }
+    .output { min-width: 0; }
+    .to { color: #456d5c; font-size: 20px; }
+    footer { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 5px 18px; font-size: 13px; color: var(--muted); }
+    @media(max-width: 620px) {
+      main { width: min(100% - 16px, 1040px); margin: 8px auto; }
+      .lanes,.outputs { grid-template-columns: 1fr; }
+      .lanes { gap: 18px; }
+      .join { display: none; }
+      .down { margin: 6px; }
+      .to { transform: rotate(90deg); justify-self: start; line-height: 1; }
+    }
+    @media print {
+      main { width: 100%; margin: 0; }
+      header,article { padding: 16px; }
+      body { print-color-adjust: exact; }
+      .stage,.outputs { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="meta"><span>BTC AUTO / 策略决策图</span><span>2026.12.06 · 本地主模拟盘规则</span></div>
+      <h1>策略怎样从 K 线判断方向？</h1>
+      <p>BTC 看小时均线何时拉开，股票合约看小时收盘价是否突破前 20 小时区间。两条路径输出多头候选、空头候选或等待；代码没有给下一根 K 线的涨跌概率。</p>
+    </header>
+    <article aria-label="策略判断流程图">
+      <div class="lanes">
+        <section class="lane">
+          <h2>BTC · 小时均线趋势</h2>
+          <div class="stage"><h3>用什么信息？</h3><p>读取币安已收盘的 1 小时 K 线，用收盘价计算 48 小时和 240 小时指数移动平均线（EMA）。短均线对近期价格更敏感。</p></div>
+          <span class="arrow">↓ 计算快慢均线的距离</span>
+          <div class="stage execution"><h3>什么时候判多、判空？</h3>
+            <p><strong>均线差率 =（EMA48 − EMA240）÷ 小时收盘价。</strong></p>
+            <p>达到 +0.4% 为多头状态；降至 −0.4% 或以下为空头状态；中间区域为中性。</p>
+            <p>只有新进入多头或空头状态，且账户尚无同向仓位，才产生新的方向候选。连续数小时保持多头，只触发一次。</p>
+          </div>
+          <span class="arrow">↓ 六组信息评估这个方向能否交易</span>
+          <div class="stage"><h3>宏观和资金流怎样参与？</h3>
+            <ul>
+              <li><b>BTC 动量 20%</b> · 最近 1 天与 7 天的涨跌幅。</li>
+              <li><b>合约持仓与交易流 20%</b> · 主动买卖比、持仓量变化、多空拥挤度、资金费率。主动买入偏强可以加分，多头过度拥挤会扣分。</li>
+              <li><b>美联储 15%</b> · 利率变化、资产负债表、利率预期及可用的政策意外。</li>
+              <li><b>美国国债 15%</b> · 2 年、10 年及 10 年实际收益率的变化。</li>
+              <li><b>外汇 15%</b> · 五个主要汇率与广义美元指数的变化。</li>
+              <li><b>全球风险 15%</b> · 标普与纳指参与方向评分；VIX、黄金和可用的原油数据用于压力评估。</li>
+            </ul>
+            <p>多头取加权总分，空头取其相反数。对应分数低于 −0.35、压力达到 0.90，或六组覆盖不全，都会阻止新开仓。通过后再按分数与压力调整仓位。</p>
+          </div>
+          <span class="arrow">↓ 小时信号出现后，最多等 1 小时</span>
+          <div class="stage"><h3>用 5 分钟 K 线找入场价</h3><p>参考小时 EMA48 和近期已确认的局部高低点选择支撑或阻力。做多等价格触及支撑区，5 分钟 K 线收阳并收在区间上方；做空等反弹至阻力区，收阴并收在区间下方。预计成交价还须比原参考价有利至少 0.10 个小时 ATR，并通过执行风控。</p></div>
+        </section>
+        <section class="lane stock">
+          <h2>MU / SNDK / SKHYNIX · 小时突破</h2>
+          <div class="stage"><h3>用什么信息？</h3><p>读取各自 Aster 合约的已收盘 K 线。用当前小时之前 20 根 K 线的最高价和最低价画出区间，同时计算小时 EMA60 和波动幅度 ATR。</p></div>
+          <span class="arrow">↓ 比较当前小时收盘价和原区间</span>
+          <div class="stage execution"><h3>什么时候判多、判空？</h3>
+            <p><b>多头候选</b> · 收盘价高于前 20 小时最高价，也高于小时 EMA60。</p>
+            <p><b>空头候选</b> · 收盘价低于前 20 小时最低价，也低于小时 EMA60。</p>
+            <p>盘中刺穿后收回区间，继续等待。突破距离超过 1 个小时 ATR，或 ATR 超过收盘价的 3%，也跳过这次信号。</p>
+          </div>
+          <span class="arrow">↓ 看 1、2、4 小时中是否有一个周期确认</span>
+          <div class="stage"><h3>用 EMA8 / 24 / 60 确认趋势</h3>
+            <p>某一周期的快慢均线距离须达到该周期收盘价的 0.4%。在这个周期，再满足下面任一条即可确认。</p>
+            <ul><li><b>均线排列</b> · 多头要求 EMA8 &gt; EMA24 &gt; EMA60，且收盘高于 EMA60；空头的排列与价格关系反向。</li>
+              <li><b>价格先行</b> · 多头要求收盘同时高于 EMA8、EMA24，且 EMA8 比上一根上升；空头要求同时低于两线，且 EMA8 下降。</li></ul>
+            <p>另查纳指期货（NQ）相对前收盘及过去 30 分钟的涨跌。两者同涨为偏多，同跌为偏空。与候选方向相反或数据不可用时，阻止新开仓。</p>
+          </div>
+          <span class="arrow">↓ 保留原突破位，最多等 3 小时</span>
+          <div class="stage"><h3>等回踩，再看下一次 5 分钟确认</h3><p>先等价格回测突破位附近（±0.25 个小时 ATR）。触及后，做多要看到后续 5 分钟 K 线收阳且收过上一根高点；做空要收阴且收破上一根低点。确认最多有效 10 分钟，成交价还须比原突破收盘价有利至少 0.10 个小时 ATR，并通过事件、盘口和风险检查。</p></div>
+        </section>
+      </div>
+      <section class="supervisor" style="margin-top:24px"><h2>把数字代进去看</h2>
+        <p><b>BTC 示例</b>　假设小时收盘价为 100,000，EMA48 为 100,300，EMA240 为 99,800，差率就是 +0.50%。若上一小时为 +0.30% 且当前空仓，本小时新触发多头候选。此时若因子加权总分为 −0.40，策略会放弃这次新开仓。</p>
+        <p><b>股票示例</b>　假设前 20 小时最高价为 100，小时 EMA60 为 98，ATR 为 2。盘中涨到 101、收在 99.8，没有向上突破信号。若收在 100.8，突破幅度为 0.4 个 ATR，才进入多头确认流程。</p>
+      </section>
+      <footer><span>规则来源</span><a href="../config/btc_pullback_entry_20261011.json">BTC 配置</a><a href="../scripts/simulate_range_swing.py">小时趋势</a><a href="../scripts/multifactor.py">六因子评分</a><a href="../scripts/btc_pullback_entry.py">BTC 回踩</a><a href="../scripts/stock_mechanism_signals.py">股票突破</a><a href="../scripts/main_stock_entry_trend.py">多周期确认</a><a href="../scripts/main_stock_sector.py">纳指期货过滤</a><a href="../scripts/main_trend_pullback_entry.py">股票回踩</a></footer>
+      <footer>EMA 为指数移动平均线，ATR 为平均真实波幅。示例价格仅用于演示规则。</footer>
+    </article>
+  </main>
+</body>
+</html>

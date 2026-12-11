@@ -182,6 +182,25 @@ def test_native_exchange_numeric_string_ohlc_has_same_causal_result():
         with pytest.raises(ValueError,match='invalid_price'):p.number(bad)
 
 
+def test_mu_profit_lock_migration_only_changes_exit_threshold_and_history(tmp_path):
+    from main_stock_rule_revision import declared_main_baseline_matches
+    plan = {'stock_research_profile': 'config/stock_mu_profit_lock_20261204.json',
+            'stock_rule_revision_scope': 'mu_profit_lock_only'}
+    cfg = config()
+    state = paper.initial_stock('MUUSDT', 1000, cfg)
+    state.update(pullback_entry_active_after_ms=1000, signal_timeframe='1h')
+    path = tmp_path / 'mu/state.json'
+    plan['accounts'] = [{'account_id': 'mu', 'symbol': 'MUUSDT', 'state_path': str(path)}]
+    paper.write_json(path, state)
+    paper.synchronize_stock_rules(plan, tmp_path, {})
+    revised = paper.read_json(path)
+    assert revised['rule'] == {**cfg, 'trail_activation_underlying_return': .04}
+    assert {k for k in revised if revised[k] != state.get(k)} == {'rule', 'rule_history'}
+    assert declared_main_baseline_matches(revised, cfg)
+    paper.synchronize_stock_rules(plan, tmp_path, {})
+    assert paper.read_json(path) == revised
+
+
 def test_entry_only_migration_preserves_prior_clocks_finances_and_consumed_signals(tmp_path,monkeypatch):
     cfg=config();old={k:v for k,v in cfg.items() if k!=p.POLICY_KEY}
     state=paper.initial_stock('MUUSDT',1000,old)

@@ -31,9 +31,42 @@ SHARED_ROOT = paper.ROOT / 'data/paper_trading/stock_entry_timing_trial_20261029
 MAX_BLOCK_BYTES = 8_000_000
 MAX_CLOCK_AGE_SECONDS = 15
 HOUR = 3_600_000
+# Aster SNDKUSDT's first post-split hourly candle opened at 03:00 UTC.
+# Its 5m feed first printed in the new units at 03:10 UTC.
+SNDK_SPLIT_HOUR_MS = 1_795_143_600_000
+SNDK_SPLIT_FACTOR = 8
+SNDK_FIRST_POST_SPLIT_OPEN = 92.83
 _BASE_MARKET_DATA = paper.StockAccount.market_data
 _BASE_STEP = paper.StockAccount.step
 _BASE_WRITE = paper.write_json
+
+
+def _sndk_split_adjusted_hours(bars):
+    """Express a verified Aster hourly split transition in post-split units."""
+    if not int(bars[0][0]) < SNDK_SPLIT_HOUR_MS <= int(bars[-1][0]):
+        return bars
+    boundary = (SNDK_SPLIT_HOUR_MS - int(bars[0][0])) // HOUR
+    before, after = bars[boundary - 1], bars[boundary]
+    if int(after[0]) != SNDK_SPLIT_HOUR_MS or int(before[0]) != SNDK_SPLIT_HOUR_MS - HOUR:
+        raise ValueError('sndk_split_transition_missing')
+    post_open = float(after[1])
+    if not 0.8 <= post_open / SNDK_FIRST_POST_SPLIT_OPEN <= 1.25:
+        raise ValueError('sndk_split_transition_units_unverified')
+    ratio = float(before[4]) / post_open
+    if 0.8 <= ratio <= 1.25:
+        return bars  # Aster has already published the prefix in post-split units.
+    if not 0.8 <= ratio / SNDK_SPLIT_FACTOR <= 1.25:
+        raise ValueError('sndk_split_transition_units_unverified')
+    adjusted = []
+    for row in bars[:boundary]:
+        scaled = list(row)
+        for index in range(1, 5):
+            scaled[index] = float(row[index]) / SNDK_SPLIT_FACTOR
+        scaled[5] = float(row[5]) * SNDK_SPLIT_FACTOR
+        if len(row) > 9:
+            scaled[9] = float(row[9]) * SNDK_SPLIT_FACTOR
+        adjusted.append(scaled)
+    return adjusted + bars[boundary:]
 
 
 def _block(directory, identity):
@@ -222,6 +255,11 @@ class _EntryTiming:
 class MainStockAccount(paper.StockAccount):
     """Use the existing main ledger with a private, post-activation dispatcher."""
     shared_clock_loader = staticmethod(load_shared_clock)
+
+    def strategy_signal_bars(self, closed):
+        if self.symbol == 'SNDKUSDT' and self.signal_timeframe == '1h':
+            return _sndk_split_adjusted_hours(closed)
+        return super().strategy_signal_bars(closed)
 
     def __init__(self, path, venue, symbol, config):
         short.validate(config)
