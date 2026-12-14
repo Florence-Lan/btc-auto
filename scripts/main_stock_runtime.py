@@ -488,10 +488,27 @@ class MainStockAccount(paper.StockAccount):
         return responses
 
     def _plan_budget(self, state, equity, sig, entry, stop, step, lot, volume, minimum, actual_qty=None):
-        decision = profit_budget.stock_plan(self.config, equity=equity, entry=entry,
-            stop=stop, step=step, direction=sig.direction,
+        inputs = dict(equity=equity, entry=entry, stop=stop, step=step, direction=sig.direction,
             maximum_qty=float(lot['maxQty']), minimum_qty=float(lot['minQty']),
             minimum_notional=minimum, liquidity_qty=volume * .1, actual_qty=actual_qty)
+        cfg = self.config
+        boundary = sig.time_ms + self.signal_interval_ms
+        probe = (cfg.get('stock_thin_volume_probe') is True
+                 and boundary > state.get('stock_probe_active_after_ms', state.get('start_ms', 0)))
+        if probe and actual_qty is not None:
+            # Bind the fill to the budget admitted for this quote in this step.
+            quote = self._budget_decision or {}
+            if not quote.get('allowed') or quote.get('signal_time_ms') != sig.time_ms:
+                return {'enabled': True, 'allowed': False, 'admitted_quantity': 0.,
+                        'reasons': ['stock_probe_quote_budget_missing']}
+            cfg = {**cfg, 'stock_profit_budget_fraction': quote['stock_budget_fraction']}
+        decision = profit_budget.stock_plan(cfg, **inputs)
+        if (probe and actual_qty is None
+                and decision['reasons'] == ['required_quantity_exceeds_liquidity_cap']):
+            cfg = {**cfg, 'stock_profit_budget_fraction': .25}
+            decision = profit_budget.stock_plan(cfg, **inputs)
+        if probe:
+            decision['stock_budget_fraction'] = cfg.get('stock_profit_budget_fraction', 1.)
         decision.update(checked_at_ms=self.now_ms(), signal_time_ms=sig.time_ms,
             signal_boundary_ms=sig.time_ms + self.signal_interval_ms)
         if execution_guard.enabled(self.config) and decision.get('allowed'):

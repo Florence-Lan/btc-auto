@@ -222,6 +222,31 @@ def test_entry_only_migration_preserves_prior_clocks_finances_and_consumed_signa
     assert paper.read_json(path)==result
 
 
+def test_volume_probe_migration_preserves_open_position_and_old_setup(tmp_path, monkeypatch):
+    from main_stock_rule_revision import declared_main_baseline_matches
+    cfg = config()
+    path = tmp_path/'mu/state.json'
+    state = paper.initial_stock('MUUSDT', 1000, cfg)
+    state.update(pullback_entry_active_after_ms=2000, signal_timeframe='1h',
+                 position={'entry': 100., 'qty': 2.}, position_qty=2.,
+                 trend_pullback_setup={'boundary_ms': 3000})
+    paper.write_json(path, state)
+    plan = {'stock_research_profile': 'config/stock_trend_pullback_20261107.json',
+            'stock_thin_volume_probe': True, 'stock_rule_revision_scope': 'thin_volume_probe_only',
+            'main_stock_runtime': 'price_led_short_v1',
+            'accounts': [{'account_id': 'mu', 'symbol': 'MUUSDT', 'state_path': str(path)}]}
+    monkeypatch.setattr(paper, 'now_ms', lambda: 4000)
+    paper.synchronize_stock_rules(plan, tmp_path, {})
+    revised = paper.read_json(path)
+    assert {k for k in revised if revised[k] != state.get(k)} == {
+        'rule', 'rule_history', 'stock_probe_active_after_ms'}
+    assert revised['stock_probe_active_after_ms'] == 4000
+    assert declared_main_baseline_matches(revised, cfg)
+    assert not declared_main_baseline_matches({**revised, 'stock_probe_active_after_ms': 3999}, cfg)
+    paper.synchronize_stock_rules(plan, tmp_path, {})
+    assert paper.read_json(path) == revised
+
+
 @pytest.mark.parametrize('change',[lambda s:s.update(pullback_entry_active_after_ms=6000),
     lambda s:s['rule_history'][-1].update(activated_at_ms=True),
     lambda s:s['rule'].update(risk_fraction_per_trade=.5),

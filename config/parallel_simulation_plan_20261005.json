@@ -78,14 +78,15 @@
   },
   "runner_script": "scripts/run_parallel_simulation.py",
   "plan_id": "btc_memory_stocks_latest_1000_each_20261007",
-  "status": "main_mu_profit_lock_paper_trial_20261204",
-  "review_revision": "mu_profit_lock_20261204",
-  "review_report": "docs/strategy_update_implementation_20261115.md",
+  "status": "main_stock_thin_volume_paper_trial_20261211",
+  "review_revision": "stock_thin_volume_probe_20261211",
+  "review_report": "docs/stock_volume_budget_20261211.md",
   "user_authorized_start_condition": "User explicitly requested a new four-account paper generation on 2026-10-07.",
   "start_policy": "Fresh 1000 USDT empty accounts, common exchange UTC inception; preserve every earlier generation.",
   "prospective_start_utc": "2026-10-07T13:50:09.264000+00:00",
   "status_path": "data/parallel_simulation/btc_memory_stocks_latest_1000_each_20261007/status.json",
-  "stock_rule_revision_scope": "mu_profit_lock_only",
+  "stock_rule_revision_scope": "thin_volume_probe_only",
+  "stock_thin_volume_probe": true,
   "previous_plan_archive": "config/parallel_simulation_plan_20261005_archived_before_new_20261007.json",
   "btc_signal_producer_script": "scripts/run_parallel_btc_signals.py",
   "accounts": [
@@ -150,7 +151,7 @@
     "verified_at_utc": "2026-10-11T04:21:12.570493+00:00",
     "all_four_worker_heartbeats_verified": true
   },
-  "stock_rule_revision_reason": "Prospective MU paper trial of 4% favorable underlying return for profit protection, previously 8%, following the six-trade fixed-window comparison.",
+  "stock_rule_revision_reason": "Use a quarter profit and loss budget on fresh stock signals only when the prior completed five-minute volume is the sole constraint on the full-size budget. Recheck the selected budget at the observed fill.",
   "swing_policy": {
     "requested_at_utc": "2026-10-11T04:11:15.795291+00:00",
     "source_user_instruction": "??????????????????????????????????",

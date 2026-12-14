@@ -93,6 +93,27 @@ def test_guarded_real_booking_keeps_goal_technical_stop_and_records_depth(tmp_pa
     assert account.path.with_name('execution_guard_decisions.jsonl').exists()
 
 
+def test_thin_volume_probe_only_retries_liquidity_and_binds_fill_budget(tmp_path, monkeypatch):
+    account, _, _ = worker(tmp_path, monkeypatch)
+    account.config = {**account.config, 'stock_thin_volume_probe': True}
+    from types import SimpleNamespace
+    signal = SimpleNamespace(direction=1, time_ms=600*HOUR)
+    monkeypatch.setattr(account, '_entry_execution_guard', lambda **kwargs: {'allowed': True})
+    def plan(volume, actual_qty=None, stop=98):
+        return account._plan_budget({}, 1000, signal, 100, stop, .01,
+                                    {'minQty': .01, 'maxQty': 1000}, volume, 1, actual_qty)
+
+    full = plan(1000)
+    assert full['allowed'] and full['stock_budget_fraction'] == 1
+    assert not plan(1000, full['quantity']/4)['allowed']
+    small = plan(40)
+    assert small['allowed'] and small['stock_budget_fraction'] == .25
+    filled = plan(40, small['quantity'])
+    assert filled['allowed'] and filled['net_profit_goal_usdt'] == 25
+    assert not plan(1)['allowed']
+    assert plan(40, stop=95)['stock_budget_fraction'] == 1
+
+
 def test_post_activation_boundary_required_and_funding_failure_keeps_old_stop(tmp_path,monkeypatch):
     account,clock,_=worker(tmp_path,monkeypatch,activation=600*HOUR)
     result=account.step();assert result['position'] is None and not result['fills']

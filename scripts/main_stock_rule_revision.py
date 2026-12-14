@@ -43,6 +43,17 @@ def declared_main_baseline_matches(state, expected):
     history = state.get('rule_history')
     if isinstance(history, list) and history and isinstance(history[-1], Mapping):
         last = history[-1]
+        if last.get('scope') == 'thin_volume_probe_only':
+            previous = last.get('previous_rule')
+            activated = state.get('stock_probe_active_after_ms')
+            if (not isinstance(previous, Mapping) or 'stock_thin_volume_probe' in previous
+                    or type(activated) is not int or not _same_value(last.get('activated_at_ms'), activated)
+                    or type(state.get('pullback_entry_active_after_ms')) is not int
+                    or activated <= state['pullback_entry_active_after_ms']
+                    or not _same_value(current, {**previous, 'stock_thin_volume_probe': True})
+                    or not _same_value(last.get('new_rule'), current)):
+                return False
+            return declared_main_baseline_matches({**state, 'rule': previous, 'rule_history': history[:-1]}, expected)
         if last.get('scope') == 'mu_profit_lock_only':
             previous = last.get('previous_rule')
             epoch = state.get('pullback_entry_active_after_ms')

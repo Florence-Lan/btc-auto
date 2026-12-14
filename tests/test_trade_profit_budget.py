@@ -76,6 +76,27 @@ def test_exact_rr4_boundary_and_discrete_quantity_can_make_trade_impossible():
     assert 'required_quantity_exceeds_risk_cap' in rejected['reasons']
 
 
+@pytest.mark.parametrize('direction', [-1, 1])
+def test_quarter_stock_budget_can_trade_within_thin_liquidity(direction):
+    prices = dict(entry=100, stop=100-direction*2, technical_target=100+direction*10,
+                  direction=direction, step=.1, liquidity_qty=3)
+    assert not generic(**prices)['allowed']
+    cfg = config(stock_profit_budget_fraction=.25)
+    plan = generic(cfg, **prices)
+    assert plan['allowed'] and plan['quantity'] == 2.5
+    assert plan['net_profit_goal_usdt'] == 25 and plan['loss_budget_usdt'] == 6.25
+    assert plan['net_reward_risk'] == 5 and plan['planned_loss_usdt'] == 5
+    assert not generic(cfg, **prices, actual_qty=2.4)['allowed']
+    assert generic(cfg, **prices, equity=500)['loss_budget_usdt'] == 3.125
+    assert not generic(cfg, **{**prices, 'technical_target': 100+direction*6})['allowed']
+
+
+@pytest.mark.parametrize('fraction', [True, 0, -.25, 2, '0.25'])
+def test_invalid_stock_budget_cannot_authorize_an_entry(fraction):
+    plan = generic(config(stock_profit_budget_fraction=fraction))
+    assert not plan['allowed'] and plan['reasons'] == ['stock_profit_budget_fraction_invalid']
+
+
 @pytest.mark.parametrize('equity,limit',[(900,22.5),(1000,25),(1200,25)])
 def test_loss_limit_is_lower_of25_and_2point5pct_current_equity(equity,limit):
     assert generic(equity=equity)['loss_budget_usdt']==limit

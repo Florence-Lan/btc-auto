@@ -1094,6 +1094,8 @@ def stock_config(plan, symbol):
         'candidate_id': profile['symbol_profiles'][symbol].get('candidate_id', profile['candidate_id']),
         'risk_fraction_per_trade': profile['risk_fraction_per_bucket_trade'],
         'initial_equity_usdt': 1000, 'leverage': 10}
+    if plan.get('stock_thin_volume_probe') is True:
+        cfg['stock_thin_volume_probe'] = True
     SIGNAL_INTERVALS[cfg['signal_timeframe']]  # Validate before changing any account.
     profit_exits.validate(cfg)
     entry_quality.validate(cfg)
@@ -1137,6 +1139,14 @@ def synchronize_stock_rules(plan, root, manifest):
         cfg = configs[account_id]
         if state['rule'] == cfg:
             continue
+        probe_only = plan.get('stock_rule_revision_scope') == 'thin_volume_probe_only'
+        if probe_only and (state.get('mode') != 'simulation' or state.get('places_orders') is not False
+                or plan.get('main_stock_runtime') != 'price_led_short_v1'
+                or not cfg.get('main_stock_execution_guard_policy') or not cfg.get('trade_profit_budget_policy')
+                or cfg != {**state['rule'], 'stock_thin_volume_probe': True}
+                or type(state.get('pullback_entry_active_after_ms')) is not int
+                or activated <= state['pullback_entry_active_after_ms']):
+            raise ValueError('Volume probe revision requires the existing guarded paper rule')
         mu_lock_only = plan.get('stock_rule_revision_scope') == 'mu_profit_lock_only'
         if mu_lock_only:
             if (account_id != 'mu' or state.get('symbol') != 'MUUSDT'
@@ -1222,6 +1232,9 @@ def synchronize_stock_rules(plan, root, manifest):
             revision['scope'] = 'short_confirmation_only'
         if mu_lock_only:
             revision['scope'] = 'mu_profit_lock_only'
+        if probe_only:
+            revision['scope'] = 'thin_volume_probe_only'
+            state['stock_probe_active_after_ms'] = activated
         if execution_only:
             revision['scope'] = 'execution_guard_only'
         if pullback_only:
@@ -1274,7 +1287,7 @@ def synchronize_stock_rules(plan, root, manifest):
             state.update(signal_active_after_ms=activated, pending_signal=None,
                 last_signal_result='entry_timing_revision_wait',
                 signal_status='holding' if state.get('position') else 'waiting_for_new_closed_bar')
-        elif not (exit_only or mu_lock_only):
+        elif not (exit_only or mu_lock_only or probe_only):
             state.update(signal_active_after_ms=activated, last_signal_time_ms=None,
                 last_signal_result=None, pending_signal=None, signal_status='waiting_for_first_forward_candle')
         write_json(path, state)

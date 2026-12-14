@@ -44,7 +44,16 @@ def validate(config):
                 or (isinstance(expected, str) and type(value) is not str)
                 or (not isinstance(expected, str) and not isinstance(value, (int, float)))):
             raise ValueError('trade_profit_budget_policy_invalid')
-    return deepcopy(POLICY)
+    effective = deepcopy(POLICY)
+    if 'stock_profit_budget_fraction' in config:
+        fraction = config['stock_profit_budget_fraction']
+        if type(fraction) not in (int, float) or fraction not in (0.25, 1):
+            raise ValueError('stock_profit_budget_fraction_invalid')
+        if fraction != 1:
+            effective['mode'] = 'stock_net25_risk6_25_v1'
+            for key in ('net_profit_target_usdt', 'maximum_planned_loss_usdt', 'maximum_equity_risk_fraction'):
+                effective[key] *= fraction
+    return effective
 
 
 def _number(value, name, *, positive=False, nonnegative=False):
@@ -86,7 +95,7 @@ def quantity_plan(config, *, equity, entry, stop, step, direction,
                   maximum_qty=None, minimum_qty=0, minimum_notional=0,
                   liquidity_qty=None, depth_qty=None, actual_qty=None,
                   maintenance_fraction=None, minimum_liquidation_buffer=0):
-    """Choose the minimum tradable quantity reaching net100, or reject.
+    """Choose the minimum tradable quantity reaching the selected net target.
 
     Required quantity is CEIL to step; every risk/collateral/liquidity cap is
     FLOOR to step. Caps never silently shrink a trade below the net-profit goal.
@@ -133,9 +142,10 @@ def quantity_plan(config, *, equity, entry, stop, step, direction,
                 raise ValueError('trade_profit_budget_no_net_target_room')
             if per_loss <= 0:
                 raise ValueError('trade_profit_budget_invalid_stop_risk')
-            goal = Decimal(str(POLICY['net_profit_target_usdt']))
-            budget = min(Decimal(str(POLICY['maximum_planned_loss_usdt'])),
-                         balance * Decimal(str(POLICY['maximum_equity_risk_fraction'])))
+            policy = result['policy']
+            goal = Decimal(str(policy['net_profit_target_usdt']))
+            budget = min(Decimal(str(policy['maximum_planned_loss_usdt'])),
+                         balance * Decimal(str(policy['maximum_equity_risk_fraction'])))
             min_qty = _number(minimum_qty, 'minimum_qty', nonnegative=True)
             min_notional = _number(minimum_notional, 'minimum_notional', nonnegative=True)
             required = max(_ceil(goal / per_profit, unit), _ceil(min_qty, unit),
@@ -221,7 +231,7 @@ def quantity_plan(config, *, equity, entry, stop, step, direction,
 def stock_plan(config, *, equity, entry, stop, step, direction, fee_rate=None,
                slippage=None, entry_fee_per_unit=None, funding_debit_per_unit=0,
                **limits):
-    """Keep the original stock net-margin technical target, then size to100.
+    """Size to the cash budget using the original stock net-margin target.
 
     target_exit_price returns an ACTUAL fill price. Its corresponding quote
     trigger includes exit slippage; no second target slippage deduction occurs.

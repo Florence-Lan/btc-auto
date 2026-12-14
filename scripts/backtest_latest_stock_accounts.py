@@ -243,6 +243,11 @@ def main():
     parser.add_argument('end')
     parser.add_argument('--account', choices=audit.ACCOUNTS.values(), required=True)
     parser.add_argument('--cases', choices=CASES, nargs='+', default=tuple(CASES))
+    sizing = parser.add_mutually_exclusive_group()
+    sizing.add_argument('--stock-budget-fraction', type=float, choices=(0.25, 1.0),
+                        help='Override the paper profit and loss budgets for this replay only.')
+    sizing.add_argument('--thin-volume-probe', action='store_true',
+                        help='Try a quarter budget only when the full order exceeds the prior volume cap alone.')
     args = parser.parse_args()
     if args.output.exists():
         raise FileExistsError(args.output)
@@ -251,13 +256,20 @@ def main():
     directory = audit.MAIN/args.account
     active = json.loads((directory/'state.json').read_text(encoding='utf-8'))
     assert active['mode'] == 'simulation' and active['places_orders'] is False
+    rule = dict(active['rule'])
+    if args.stock_budget_fraction is not None:
+        rule['stock_profit_budget_fraction'] = args.stock_budget_fraction
+        rule.pop('stock_thin_volume_probe', None)
+    if args.thin_volume_probe:
+        rule['stock_thin_volume_probe'] = True
+        rule.pop('stock_profit_budget_fraction', None)
     market = study.Market(symbol, audit.load(args.context, True)['symbols'][symbol])
-    results = {case: run(directory, market, active['rule'], active['main_trend_active_after_ms'], start, end,
+    results = {case: run(directory, market, rule, active['main_trend_active_after_ms'], start, end,
                          *CASES[case]) for case in args.cases}
     report = {'mode': 'recorded_snapshots_current_main_stock_account_replay', 'places_orders': False,
               'start_ms': start, 'end_exclusive_ms': end,
-              'rule_sha256': hashlib.sha256(json.dumps(active['rule'], sort_keys=True).encode()).hexdigest(),
-              'current_rule': active['rule'], 'cases': results,
+              'rule_sha256': hashlib.sha256(json.dumps(rule, sort_keys=True).encode()).hexdigest(),
+              'current_rule': rule, 'stock_budget_fraction_override': args.stock_budget_fraction, 'cases': results,
               'inputs': {'book_candle_funding': 'archived paper observations',
                          'calendar': 'recorded decisions', 'sector': 'archived causal NQ journal',
                          'funding_mark_fallback': 'archived or public one-minute mark open at settlement',
